@@ -6,7 +6,7 @@ Written from scratch; not derived from any third-party plugin.
 
 This project came out of the work on indianopinion.org and is written from scratch; it is independent of and not affiliated with any third-party plugin it integrates with.
 
-Measured result: in production, one over-broad exclude pattern once held almost every item of a day, and every item sampled from that set was a good article. The test state and the test screen exist so that cannot happen silently again. On PHP 8.3 one item against 50 rules holding 5,000 keywords takes about 0.7 ms (`php examples/benchmark.php`).
+Measured result: in production, one over-broad exclude pattern once held almost every item of a day, and every item sampled from that set was a good article. The test state and the test screen exist so that cannot happen silently again. On PHP 8.3 one item against 50 rules holding 5,000 keywords takes about 0.7 ms (`php examples/benchmark.php` from a git clone; it needs no `composer install`).
 
 ## Install
 
@@ -17,11 +17,32 @@ Without Composer:
 1. Download the release zip, or `git clone https://github.com/IndianOpinion/feed-rules` into `wp-content/plugins/feed-rules`.
 2. Activate "Feed Rules" under Plugins.
 
-With Composer (the package is a `wordpress-plugin`, so use your installer paths):
+With Composer (the package is a `wordpress-plugin`, so use your installer paths). The package is not on Packagist yet (the listing is pending), so tell Composer where it lives first, then require it:
 
-```
+```sh
+composer config repositories.feed-rules '{"type": "vcs", "url": "https://github.com/IndianOpinion/feed-rules", "no-api": true}'
 composer require indianopinion/feed-rules
 ```
+
+That leaves this in your `composer.json`:
+
+```json
+{
+    "repositories": [
+        {
+            "name": "feed-rules",
+            "type": "vcs",
+            "url": "https://github.com/IndianOpinion/feed-rules",
+            "no-api": true
+        }
+    ],
+    "require": {
+        "indianopinion/feed-rules": "^0.1.0"
+    }
+}
+```
+
+`"no-api": true` makes Composer read the repository with git instead of the GitHub API. Without it, an anonymous install fails once the API's limit of 60 requests an hour is used up, which happens quickly on shared machines and CI runners. With it, no GitHub token is needed. The plugin has no runtime Composer dependencies, so no other entry is needed. When the Packagist listing is live, the plain `composer require indianopinion/feed-rules` will work and the `repositories` entry can go.
 
 As a must-use plugin: put the folder at `wp-content/mu-plugins/feed-rules/` and copy `examples/mu-plugin-loader.php` to `wp-content/mu-plugins/feed-rules-loader.php`. The recent-items table is then created on first use instead of on activation.
 
