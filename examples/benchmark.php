@@ -4,14 +4,16 @@
  * Measures one item against 50 live rules holding 5,000 keywords in total,
  * outside WordPress, using the test stubs.
  *
- * Run from the repository root after `composer install`:
+ * Run from the root of a git clone; no `composer install` is needed:
  *     php examples/benchmark.php
+ *
+ * It loads the test stubs from tests/, which release archives leave out.
  */
 
 declare(strict_types=1);
 
 require __DIR__ . '/../tests/stubs/wordpress.php';
-require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/../src/autoload.php';
 
 use IndianOpinion\FeedRules\Counters;
 use IndianOpinion\FeedRules\Engine;

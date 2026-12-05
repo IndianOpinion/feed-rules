@@ -6,7 +6,7 @@ Written from scratch; not derived from any third-party plugin.
 
 This project came out of the work on indianopinion.org and is written from scratch; it is independent of and not affiliated with any third-party plugin it integrates with.
 
-Measured result: in production, one over-broad exclude pattern once held almost every item of a day, and every item sampled from that set was a good article. The test state and the test screen exist so that cannot happen silently again. On PHP 8.3 one item against 50 rules holding 5,000 keywords takes about 0.7 ms (`php examples/benchmark.php`).
+Measured result: in production, one over-broad exclude pattern once held almost every item of a day, and every item sampled from that set was a good article. The test state and the test screen exist so that cannot happen silently again. On PHP 8.3 one item against 50 rules holding 5,000 keywords takes about 0.7 ms (`php examples/benchmark.php` from a git clone; it needs no `composer install`).
 
 ## Install
 
@@ -14,14 +14,51 @@ Requirements: WordPress 6.4 or later, PHP 8.1 or later with `mbstring` and PCRE.
 
 Without Composer:
 
-1. Download the release zip, or `git clone https://github.com/IndianOpinion/feed-rules` into `wp-content/plugins/feed-rules`.
+1. Download **Source code (zip)** from the [latest release](https://github.com/IndianOpinion/feed-rules/releases/latest) (there is no separate plugin zip), unzip it, rename the folder it unpacks (`feed-rules-<version>`) to `feed-rules`, and put it in `wp-content/plugins/`. Or `git clone https://github.com/IndianOpinion/feed-rules` into `wp-content/plugins/feed-rules`.
 2. Activate "Feed Rules" under Plugins.
 
-With Composer (the package is a `wordpress-plugin`, so use your installer paths):
+With Composer: the package is not on Packagist yet (the listing is pending), so tell Composer where it lives first. The package type is `wordpress-plugin`, and Composer puts such a package in `vendor/`, where WordPress never loads it, unless the project uses [`composer/installers`](https://github.com/composer/installers). This package does not pull that in, so the project has to. Run these where your `composer.json` is (run `composer init` first if there is none):
 
-```
+```sh
+composer config repositories.feed-rules '{"type": "vcs", "url": "https://github.com/IndianOpinion/feed-rules", "no-api": true}'
+composer config allow-plugins.composer/installers true
+composer require composer/installers
 composer require indianopinion/feed-rules
 ```
+
+- `allow-plugins`: `composer/installers` is a Composer plugin, and Composer 2.2 and later refuse to run a plugin that `allow-plugins` does not list. Without that line, `composer require composer/installers` stops with "blocked by your allow-plugins config" when it cannot ask (CI, scripts, `--no-interaction`).
+- Where the plugin lands: `composer/installers` puts it in `wp-content/plugins/feed-rules/` relative to `composer.json`. That is your site's plugins folder only when `composer.json` sits in the WordPress root (next to `wp-config.php`). If it sits elsewhere, say where the plugins folder is **before** requiring the plugin, with the path relative to `composer.json`, for example for WordPress in `web/`:
+
+  ```sh
+  composer config --json extra.installer-paths '{"web/wp-content/plugins/{$name}/": ["type:wordpress-plugin"]}'
+  ```
+
+  Bedrock and similar projects already set `installer-paths` and allow the plugin, so there only the first and last commands are needed.
+- `"no-api": true` makes Composer read the repository with git over HTTPS instead of the GitHub API. A plain `vcs` entry reads every branch and tag through the API, which allows anonymous callers 60 requests an hour, so it often fails without a GitHub token on shared machines and CI runners. With `no-api`, no token is needed, but the machine running Composer needs `git`.
+
+With `composer.json` in the WordPress root, that adds these entries to it:
+
+```json
+{
+    "require": {
+        "composer/installers": "^2.3",
+        "indianopinion/feed-rules": "^0.1.0"
+    },
+    "repositories": [{
+        "name": "feed-rules",
+        "type": "vcs",
+        "url": "https://github.com/IndianOpinion/feed-rules",
+        "no-api": true
+    }],
+    "config": {
+        "allow-plugins": {
+            "composer/installers": true
+        }
+    }
+}
+```
+
+and the plugin in `wp-content/plugins/feed-rules/`. Activate "Feed Rules" there as usual. The plugin has no runtime Composer dependencies and carries its own autoloader, so no other repository entry is needed. When the Packagist listing is live, the `repositories` entry can go.
 
 As a must-use plugin: put the folder at `wp-content/mu-plugins/feed-rules/` and copy `examples/mu-plugin-loader.php` to `wp-content/mu-plugins/feed-rules-loader.php`. The recent-items table is then created on first use instead of on activation.
 
