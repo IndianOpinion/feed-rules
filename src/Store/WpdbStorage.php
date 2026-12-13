@@ -64,6 +64,21 @@ final class WpdbStorage implements RecentStorage
         ) ' . $charset;
     }
 
+    /**
+     * `wpmu_drop_tables` filter: when a site of a network is deleted, core
+     * drops the tables in this list, so add that site's recent-items table.
+     * Other sites' tables are untouched.
+     */
+    public static function siteTables(mixed $tables, mixed $siteId = 0): mixed
+    {
+        global $wpdb;
+        if (!is_array($tables) || !$wpdb instanceof \wpdb || !is_numeric($siteId) || (int) $siteId < 1) {
+            return $tables;
+        }
+        $tables[self::TABLE] = $wpdb->get_blog_prefix((int) $siteId) . self::TABLE;
+        return $tables;
+    }
+
     public function drop(): void
     {
         $this->db->query('DROP TABLE IF EXISTS ' . $this->table());

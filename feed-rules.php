@@ -58,6 +58,9 @@ add_action(
     }
 );
 
+// Deleting a site of a network drops that site's recent-items table with its core tables.
+add_filter('wpmu_drop_tables', [\IndianOpinion\FeedRules\Store\WpdbStorage::class, 'siteTables'], 10, 2);
+
 // Boot adapters where importers run: admin, cron and WP-CLI. Nothing on public pages.
 add_action(
     'init',
