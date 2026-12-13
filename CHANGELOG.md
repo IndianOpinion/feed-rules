@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Deactivation and uninstall remove the `feed_rules_core_feed_run` cron events. They are scheduled with the interval as an argument, and `wp_clear_scheduled_hook()` without arguments matched none of them, so they kept recurring with no callback. Both now use `wp_unschedule_hook()`. The test stub for `wp_clear_scheduled_hook()` now matches core and only clears events with the given arguments (#10).
 - README: the Composer install now works while the Packagist listing is pending. It adds the GitHub repository as a `vcs` source with `"no-api": true`, so no GitHub token is needed, and gives the steps that put the plugin in the site's plugins folder rather than `vendor/`: allowing and requiring `composer/installers`, and `installer-paths` when `composer.json` is not in the WordPress root (#5).
 - README: the install without Composer pointed to a release zip that is not attached to any release. It now says to download the release's source archive and rename the folder it unpacks to `feed-rules`.
 - `examples/benchmark.php` loads the plugin's own autoloader instead of `vendor/autoload.php`, so it runs from a git clone without `composer install`, as the README implied.
