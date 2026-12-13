@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The recent-items table has a schema version (`feed_rules_recent_schema`). Until it is current, each request checks the table with `SHOW COLUMNS`, adds back any missing column (for example `source_key` after a partial create or restore), and stamps the version only when every column is present. Before, an existing table was trusted as it was, so a missing column made every recording fail for good. A table that cannot be repaired is reported unavailable, and filtering carries on as before. Uninstall removes the option (#17).
 - README: the Composer install now works while the Packagist listing is pending. It adds the GitHub repository as a `vcs` source with `"no-api": true`, so no GitHub token is needed, and gives the steps that put the plugin in the site's plugins folder rather than `vendor/`: allowing and requiring `composer/installers`, and `installer-paths` when `composer.json` is not in the WordPress root (#5).
 - README: the install without Composer pointed to a release zip that is not attached to any release. It now says to download the release's source archive and rename the folder it unpacks to `feed-rules`.
 - `examples/benchmark.php` loads the plugin's own autoloader instead of `vendor/autoload.php`, so it runs from a git clone without `composer install`, as the README implied.
