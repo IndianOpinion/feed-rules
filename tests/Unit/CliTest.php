@@ -71,4 +71,36 @@ final class CliTest extends TestCase
         $cli->run_feeds([], []);
         self::assertStringStartsWith('Success: Inserted 0', (string) end(\WP_CLI::$lines));
     }
+    public function testResetErrorsRefusesAnUnknownRuleId(): void
+    {
+        $plugin = Plugin::instance();
+        $cli = new Command($plugin);
+        $file = $this->dir . '/rules.json';
+        file_put_contents($file, (string) json_encode((new RuleSet([self::rule('exclude', [self::kw('x')], ['id' => 'rreal', 'name' => 'Real'])]))->toArray()));
+        $cli->import([$file], []);
+        $plugin->repository()->forget();
+
+        \WP_CLI::$lines = [];
+        $cli->reset_errors(['no-such'], []);
+        self::assertSame(['Error: No rule with id "no-such".'], \WP_CLI::$lines, 'issue 9');
+
+        $cli->reset_errors(['rreal'], []);
+        self::assertSame('Success: Error badges cleared for rule "rreal".', end(\WP_CLI::$lines));
+
+        $cli->reset_errors([], []);
+        self::assertSame('Success: Error badges cleared.', end(\WP_CLI::$lines));
+    }
+
+    public function testResetErrorsClearsALeftoverBadgeOfADeletedRule(): void
+    {
+        $plugin = Plugin::instance();
+        $plugin->counters()->error('gone', 'boom');
+        $plugin->counters()->flush();
+        self::assertNotSame([], $plugin->counters()->ruleInfo('gone'));
+
+        \WP_CLI::$lines = [];
+        (new Command($plugin))->reset_errors(['gone'], []);
+        self::assertSame('Success: Error badges cleared for rule "gone".', end(\WP_CLI::$lines));
+        self::assertNotContains('gone', $plugin->counters()->rulesWithErrors());
+    }
 }

@@ -264,7 +264,8 @@ final class Command
      * ## OPTIONS
      *
      * [<rule-id>]
-     * : The rule. Default: every rule.
+     * : The rule. Default: every rule. An id that names no rule and has no
+     * stored counts is an error.
      *
      * @subcommand reset-errors
      * @param list<string> $args
@@ -272,9 +273,20 @@ final class Command
      */
     public function reset_errors(array $args, array $assoc): void
     {
-        $this->plugin->counters()->resetErrors($args[0] ?? null);
+        $ruleId = $args[0] ?? null;
+        // A mistyped id must not look like success. An id with stored counts but no rule (a
+        // deleted rule's leftover badge) can still be cleared.
+        if (
+            $ruleId !== null
+            && $this->plugin->repository()->load()->find($ruleId) === null
+            && $this->plugin->counters()->ruleInfo($ruleId) === []
+        ) {
+            WP_CLI::error(sprintf('No rule with id "%s".', $ruleId));
+            return;
+        }
+        $this->plugin->counters()->resetErrors($ruleId);
         $this->plugin->counters()->flush();
-        WP_CLI::success('Error badges cleared.');
+        WP_CLI::success($ruleId === null ? 'Error badges cleared.' : sprintf('Error badges cleared for rule "%s".', $ruleId));
     }
 
     /**
