@@ -294,6 +294,11 @@ class wpdb
         return [];
     }
 
+    public function get_blog_prefix(?int $blogId = null): string
+    {
+        return $blogId !== null && $blogId > 1 ? $this->prefix . $blogId . '_' : $this->prefix;
+    }
+
     public function esc_like(string $text): string
     {
         return addcslashes($text, '_%\\');
