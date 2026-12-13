@@ -28,6 +28,8 @@ $feedRulesCleanup = static function (): void {
     ) {
         delete_option($option);
     }
+    // The run lock is an options row; versions up to 0.1.0 kept it as a transient.
+    delete_option(\IndianOpinion\FeedRules\Adapter\CoreFeedAdapter::LOCK);
     delete_transient(\IndianOpinion\FeedRules\Adapter\CoreFeedAdapter::LOCK);
     delete_transient(\IndianOpinion\FeedRules\RuleRepository::CORRUPT_LOG_TRANSIENT);
     delete_post_meta_by_key(\IndianOpinion\FeedRules\Engine::POST_META);

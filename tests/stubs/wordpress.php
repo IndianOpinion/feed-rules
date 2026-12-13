@@ -231,6 +231,7 @@ class SimplePie_Category
 class wpdb
 {
     public string $prefix = 'wp_';
+    public string $options = 'wp_options';
     public string $last_error = '';
     /** @var list<string> */
     public array $queries = [];
@@ -263,12 +264,32 @@ class wpdb
             $this->tableExists = false;
             return true;
         }
+        // Options rows, as the run lock writes them, backed by WpStub::$options.
+        $q = self::quoted($query);
+        if (str_starts_with($query, 'INSERT IGNORE INTO wp_options')) {
+            if (array_key_exists($q[0], WpStub::$options)) {
+                return 0;
+            }
+            WpStub::$options[$q[0]] = $q[1];
+            return 1;
+        }
+        if (str_starts_with($query, 'DELETE FROM wp_options WHERE option_name = ') && count($q) === 2) {
+            if (array_key_exists($q[0], WpStub::$options) && WpStub::$options[$q[0]] === $q[1]) {
+                unset(WpStub::$options[$q[0]]);
+                return 1;
+            }
+            return 0;
+        }
         return $this->tableExists ? 1 : false;
     }
 
     public function get_var(string $query): mixed
     {
         $this->queries[] = $query;
+        if (str_starts_with($query, 'SELECT option_value FROM wp_options WHERE option_name = ')) {
+            $value = WpStub::$options[self::quoted($query)[0]] ?? null;
+            return is_scalar($value) ? (string) $value : null;
+        }
         if (str_starts_with($query, 'SHOW TABLES')) {
             return $this->tableExists ? $this->prefix . 'feed_rules_recent' : null;
         }
@@ -292,6 +313,17 @@ class wpdb
     {
         $this->queries[] = $query;
         return [];
+    }
+
+    /**
+     * The quoted values in a query built by prepare().
+     *
+     * @return list<string>
+     */
+    private static function quoted(string $query): array
+    {
+        preg_match_all("/'((?:[^'\\\\]|\\\\.)*)'/", $query, $m);
+        return array_map('stripslashes', $m[1]);
     }
 
     public function esc_like(string $text): string
@@ -381,6 +413,15 @@ function _doing_it_wrong(string $function, string $message, string $version): vo
 function get_option(string $name, mixed $default = false): mixed
 {
     return array_key_exists($name, WpStub::$options) ? WpStub::$options[$name] : $default;
+}
+
+function add_option(string $name, mixed $value = '', string $deprecated = '', bool|string|null $autoload = null): bool
+{
+    if (array_key_exists($name, WpStub::$options)) {
+        return false;
+    }
+    WpStub::$options[$name] = $value;
+    return true;
 }
 
 function update_option(string $name, mixed $value, bool|string|null $autoload = null): bool
