@@ -231,6 +231,7 @@ class SimplePie_Category
 class wpdb
 {
     public string $prefix = 'wp_';
+    public string $options = 'wp_options';
     public string $last_error = '';
     /** @var list<string> */
     public array $queries = [];
@@ -262,6 +263,24 @@ class wpdb
         if (str_starts_with($query, 'DROP TABLE')) {
             $this->tableExists = false;
             return true;
+        }
+        // Transient rows by prefix, as uninstall deletes them. Stub transients are kept by name.
+        if (preg_match("/^DELETE FROM wp_options WHERE option_name LIKE '(.*)%'$/", $query, $m) === 1) {
+            $like = stripslashes(str_replace(['\\_', '\\%'], ['_', '%'], $m[1]));
+            $n = 0;
+            foreach (['_transient_timeout_', '_transient_'] as $kind) {
+                if (str_starts_with($like, $kind)) {
+                    $prefix = substr($like, strlen($kind));
+                    foreach (array_keys(WpStub::$transients) as $name) {
+                        if (str_starts_with((string) $name, $prefix)) {
+                            unset(WpStub::$transients[$name]);
+                            $n++;
+                        }
+                    }
+                    break;
+                }
+            }
+            return $n;
         }
         return $this->tableExists ? 1 : false;
     }

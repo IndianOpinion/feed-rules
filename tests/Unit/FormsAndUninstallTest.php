@@ -61,11 +61,19 @@ final class FormsAndUninstallTest extends TestCase
         \WpStub::$options['unrelated'] = 1;
         \WpStub::$meta[5] = [Engine::POST_META => [], CoreFeedAdapter::META_SOURCE_URL => 'https://example.com', CoreFeedAdapter::META_URL_KEY => 'k'];
         \WpStub::$posts[5] = ['post_title' => 'kept'];
+        set_transient('feed_rules_draft_5', ['rule' => ['name' => 'submitted']], 600);
+        set_transient('feed_rules_flash_5', ['type' => 'success', 'message' => 'x'], 120);
+        set_transient('feed_rules_flash_12', ['type' => 'error', 'message' => 'y'], 120);
+        set_transient('unrelated_transient', 1);
         if (!defined('WP_UNINSTALL_PLUGIN')) {
             define('WP_UNINSTALL_PLUGIN', 'feed-rules/feed-rules.php');
         }
         require dirname(__DIR__, 2) . '/uninstall.php';
         self::assertSame(['unrelated' => 1], \WpStub::$options);
+        self::assertFalse(get_transient('feed_rules_draft_5'), 'draft transient removed (#13)');
+        self::assertFalse(get_transient('feed_rules_flash_5'));
+        self::assertFalse(get_transient('feed_rules_flash_12'));
+        self::assertSame(1, get_transient('unrelated_transient'));
         self::assertSame([CoreFeedAdapter::META_SOURCE_URL => 'https://example.com'], \WpStub::$meta[5]);
         self::assertArrayHasKey(5, \WpStub::$posts);
         self::assertFalse($wpdb->tableExists);
