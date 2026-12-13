@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The core-feed run lock no longer lets two runs in at once. It was a transient read and then set, so two runs could both pass the check, and a run that overran the ten-minute expiry deleted the lock of the run that took over. It is now one options row with an expiry and a random token, taken with a single `INSERT IGNORE`. An expired lock is taken over by deleting exactly the expired value, and a run releases only the value it wrote. Uninstall removes the row and the old transient (#15).
 - README: the Composer install now works while the Packagist listing is pending. It adds the GitHub repository as a `vcs` source with `"no-api": true`, so no GitHub token is needed, and gives the steps that put the plugin in the site's plugins folder rather than `vendor/`: allowing and requiring `composer/installers`, and `installer-paths` when `composer.json` is not in the WordPress root (#5).
 - README: the install without Composer pointed to a release zip that is not attached to any release. It now says to download the release's source archive and rename the folder it unpacks to `feed-rules`.
 - `examples/benchmark.php` loads the plugin's own autoloader instead of `vendor/autoload.php`, so it runs from a git clone without `composer install`, as the README implied.

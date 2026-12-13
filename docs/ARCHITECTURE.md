@@ -28,6 +28,7 @@ All classes live under `src/` in the namespace `IndianOpinion\FeedRules`. Compos
 | `Tester`, `TestReport`, `TestRow` | Dry runs over recorded items and pasted samples; one table shape for the screen, CSV and WP-CLI. |
 | `Adapter`, `Registry` | The importer adapter interface and its registry. |
 | `Adapter\CoreFeedAdapter`, `Adapter\UrlKey`, `Adapter\DroppedKeys` | The reference adapter over `fetch_feed()`. |
+| `Adapter\RunLock` | The run lock: one options row with an expiry and a token, taken by one `INSERT IGNORE`, taken over by a delete of the exact expired value, released only by its holder. |
 | `ImportExport` | JSON export and all-or-nothing import. |
 | `Admin\AdminPage`, `Admin\Forms` | Tools > Feed rules. `Forms` turns submitted arrays into rules and settings and is unit tested. |
 | `Cli\Command` | `wp feed-rules ...`. |

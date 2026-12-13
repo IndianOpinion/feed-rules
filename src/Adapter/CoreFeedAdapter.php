@@ -174,12 +174,13 @@ final class CoreFeedAdapter implements Adapter
             'locked' => false, 'inserted' => 0, 'dropped' => 0, 'skipped_existing' => 0, 'skipped_seen' => 0,
             'skipped_no_link' => 0, 'skipped_empty' => 0, 'failed_feeds' => 0,
         ];
-        if (get_transient(self::LOCK) !== false) {
+        global $wpdb;
+        $lock = new RunLock(self::LOCK, $wpdb instanceof \wpdb ? $wpdb : null);
+        if (!$lock->acquire(Clock::now(), self::LOCK_TTL)) {
             Logger::log('core-feed run skipped: another run holds the lock');
             $report['locked'] = true;
             return $report;
         }
-        set_transient(self::LOCK, Clock::now(), self::LOCK_TTL);
         $status = $this->settings->get('feed_status');
         $status = is_array($status) ? $status : [];
         $dropped = new DroppedKeys();
@@ -236,7 +237,7 @@ final class CoreFeedAdapter implements Adapter
             // Re-read before writing, so feeds saved by an operator during the run are not overwritten.
             $this->settings->forget();
             $this->settings->update(['feed_status' => $status]);
-            delete_transient(self::LOCK);
+            $lock->release();
         }
         return $report;
     }

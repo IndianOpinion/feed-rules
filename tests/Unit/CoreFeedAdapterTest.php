@@ -164,7 +164,7 @@ final class CoreFeedAdapterTest extends TestCase
     /** Case 52. */
     public function testLockedRunExits(): void
     {
-        set_transient(CoreFeedAdapter::LOCK, 1, 600);
+        add_option(CoreFeedAdapter::LOCK, (\IndianOpinion\FeedRules\Clock::now() + 600) . ':other');
         $called = false;
         $adapter = new CoreFeedAdapter($this->settings, static function () use (&$called) {
             $called = true;
@@ -173,9 +173,9 @@ final class CoreFeedAdapterTest extends TestCase
         self::assertTrue($adapter->run()['locked']);
         self::assertFalse($called);
         self::assertContains('feed-rules core-feed run skipped: another run holds the lock', $this->log);
-        delete_transient(CoreFeedAdapter::LOCK);
+        delete_option(CoreFeedAdapter::LOCK);
         $adapter->run();
-        self::assertFalse(get_transient(CoreFeedAdapter::LOCK), 'lock released');
+        self::assertFalse(get_option(CoreFeedAdapter::LOCK), 'lock released');
     }
 
     /** Case 53. */

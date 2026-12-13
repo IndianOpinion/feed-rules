@@ -299,8 +299,11 @@ Terms used below:
 51. The adapter shortens the feed cache lifetime to one minute under the
     run interval, for its own calls only, so a 12-hour default cache does
     not hide new items. It restores the filter after each call.
-52. A run takes a lock (a transient with a ten-minute expiry). A run that
-    finds the lock held exits at once and logs that it did so.
+52. A run takes a lock (one options row holding a ten-minute expiry and a
+    random token, taken with a single insert that fails when the row
+    exists). A run that finds the lock held exits at once and logs that it
+    did so. An expired lock is taken over by deleting exactly the expired
+    value, and a run releases only the value it wrote.
 53. Body HTML is passed through `wp_kses_post()` and the title through
     `sanitize_text_field()` before insert. The source URL is stored as
     post meta.
@@ -421,7 +424,7 @@ of the reference adapter), `wp feed-rules reset-errors [<rule-id>]`.
 | Dropped-item key set | one option, not autoloaded | 30 days, 5,000 keys | deleted |
 | Rule ids and decision time on kept posts | one post meta key | life of the post | meta deleted, posts kept |
 | Source URL on posts from the reference adapter | one post meta key | life of the post | kept (it is content provenance) |
-| Run lock | one transient | ten minutes | deleted |
+| Run lock | one option row, not autoloaded | ten minutes | deleted |
 
 Deactivation clears the scheduled cron events. Uninstall removes
 everything above marked deleted or dropped, on every site of a network.
