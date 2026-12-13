@@ -433,6 +433,14 @@ final class Engine
 
     private function canAuthor(int $userId): bool
     {
+        return self::userCanAuthor($userId);
+    }
+
+    /**
+     * True when the user exists and can edit posts, so may be a post's author.
+     */
+    public static function userCanAuthor(int $userId): bool
+    {
         if ($userId < 1) {
             return false;
         }

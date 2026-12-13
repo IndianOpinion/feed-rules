@@ -74,6 +74,38 @@ final class CoreFeedAdapterTest extends TestCase
         self::assertArrayHasKey(Engine::POST_META, \WpStub::$meta[$id]);
     }
 
+    /** Issue 16: a deleted feed author never becomes a post's author. */
+    public function testDeletedFeedAuthorIsNotStoredOnNewPosts(): void
+    {
+        \WpStub::addUser(5, 'Writer');
+        $this->settings->update(['feeds' => [['url' => self::FEED, 'label' => 'Example', 'author' => 5]]]);
+        self::feed([self::entry(1)]);
+        $this->adapter->run();
+        self::assertSame(5, array_values(\WpStub::$posts)[0]['post_author'], 'a live author is used');
+
+        unset(\WpStub::$users[5]);
+        self::feed([self::entry(2)]);
+        self::assertSame(1, $this->adapter->run()['inserted']);
+        $post = array_values(\WpStub::$posts)[1];
+        self::assertSame(0, $post['post_author']);
+        self::assertContains('feed-rules error core-feed feed=' . $this->feedKey() . ': author 5 does not exist or cannot edit posts', $this->log);
+    }
+
+    /** Issue 16: an author who can no longer edit posts is refused the same way. */
+    public function testFeedAuthorWithoutEditPostsIsNotStored(): void
+    {
+        \WpStub::addUser(6, 'Reader', ['read']);
+        $this->settings->update(['feeds' => [['url' => self::FEED, 'label' => 'Example', 'author' => 6]]]);
+        self::feed([self::entry(1)]);
+        $this->adapter->run();
+        self::assertSame(0, array_values(\WpStub::$posts)[0]['post_author']);
+    }
+
+    private function feedKey(): string
+    {
+        return $this->adapter->feeds()[0]['key'];
+    }
+
     /** Case 47. */
     public function testExistingAndDroppedKeysAreSkipped(): void
     {

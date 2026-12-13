@@ -392,6 +392,11 @@ final class CoreFeedAdapter implements Adapter
     {
         $decision = is_array($result[Engine::DECISION_KEY] ?? null) ? $result[Engine::DECISION_KEY] : [];
         $author = is_numeric($decision['author'] ?? null) ? (int) $decision['author'] : $feed['author'];
+        if ($author > 0 && !Engine::userCanAuthor($author)) {
+            // The feed's author was deleted, or can no longer edit posts: never store a dangling author.
+            Logger::log(sprintf('error core-feed feed=%s: author %d does not exist or cannot edit posts', $feed['key'], $author));
+            $author = 0;
+        }
         $status = apply_filters('feed_rules_core_feed_post_status', $feed['status'], $feed['key']);
         $status = is_string($status) && in_array($status, self::STATUSES, true) ? $status : 'draft';
         $postarr = [
