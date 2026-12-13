@@ -317,7 +317,11 @@ Terms used below:
 56. The recent-items table is missing (for example on a new site in a
     network): the plugin creates it once in that request. If that fails,
     it stops recording for the request and keeps filtering. Fails open
-    for imports; the test screen says the store is unavailable.
+    for imports; the test screen says the store is unavailable. A table
+    that exists but is missing a column (an upgrade, a partial create, a
+    partial restore) gets the column added back, checked with
+    `SHOW COLUMNS`; the schema version option is stamped only when every
+    column is present, so a failed repair is tried again next request.
 57. Two administrators save the rule set at the same time: each save
     carries the version it was loaded at, and a save against an older
     version is rejected with "rules changed since you opened this page",
@@ -416,7 +420,7 @@ of the reference adapter), `wp feed-rules reset-errors [<rule-id>]`.
 | Rule set with schema version and edit version | one option, not autoloaded | until changed | deleted |
 | Settings and mapping tables | one option, not autoloaded | until changed | deleted |
 | Per-rule daily counters (hits, would-hits, errors) | one option, not autoloaded | 14 days, pruned on write | deleted |
-| Recent items | one custom table, unique on importer id plus URL hash | last 100 by default | dropped |
+| Recent items | one custom table, unique on importer id plus URL hash, and a schema version option | last 100 by default | dropped |
 | Reference adapter feeds and per-feed last error | inside the settings option | until changed | deleted |
 | Dropped-item key set | one option, not autoloaded | 30 days, 5,000 keys | deleted |
 | Rule ids and decision time on kept posts | one post meta key | life of the post | meta deleted, posts kept |

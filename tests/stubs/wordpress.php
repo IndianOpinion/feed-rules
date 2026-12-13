@@ -236,6 +236,9 @@ class wpdb
     public array $queries = [];
     public bool $tableExists = false;
     public bool $canCreate = true;
+    /** @var list<string>|null Columns of the recent-items table; null means all of them. */
+    public ?array $columns = null;
+    public bool $canAlter = true;
     /** @var list<array<string, mixed>> Rows returned by get_results(). */
     public array $rows = [];
 
@@ -261,6 +264,17 @@ class wpdb
         }
         if (str_starts_with($query, 'DROP TABLE')) {
             $this->tableExists = false;
+            $this->columns = null;
+            return true;
+        }
+        if (preg_match('/^ALTER TABLE \S+ ADD COLUMN (\w+) /', $query, $m) === 1) {
+            if (!$this->canAlter) {
+                $this->last_error = 'ALTER command denied';
+                return false;
+            }
+            if ($this->columns !== null && !in_array($m[1], $this->columns, true)) {
+                $this->columns[] = $m[1];
+            }
             return true;
         }
         return $this->tableExists ? 1 : false;
@@ -291,6 +305,12 @@ class wpdb
     public function get_col(string $query): array
     {
         $this->queries[] = $query;
+        if (str_starts_with($query, 'SHOW COLUMNS FROM')) {
+            if (!$this->tableExists) {
+                return [];
+            }
+            return $this->columns ?? array_keys(\IndianOpinion\FeedRules\Store\WpdbStorage::COLUMNS);
+        }
         return [];
     }
 

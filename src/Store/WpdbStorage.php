@@ -13,6 +13,22 @@ final class WpdbStorage implements RecentStorage
 {
     public const TABLE = 'feed_rules_recent';
 
+    /** Option holding the schema version the table was last verified at. */
+    public const SCHEMA_OPTION = 'feed_rules_recent_schema';
+    public const SCHEMA_VERSION = 1;
+
+    /** Every column and its definition, used to add a missing one back. */
+    public const COLUMNS = [
+        'id' => 'bigint(20) unsigned NOT NULL AUTO_INCREMENT',
+        'importer_id' => 'varchar(40) NOT NULL',
+        'url_hash' => 'char(40) NOT NULL',
+        'url' => 'text NOT NULL',
+        'source_key' => "varchar(191) NOT NULL DEFAULT ''",
+        'seen_at' => 'bigint(20) unsigned NOT NULL',
+        'sampled' => 'tinyint(1) NOT NULL DEFAULT 0',
+        'data' => 'longtext NOT NULL',
+    ];
+
     private ?bool $available = null;
 
     public function __construct(private \wpdb $db)
@@ -25,7 +41,9 @@ final class WpdbStorage implements RecentStorage
     }
 
     /**
-     * Check for the table once per request and create it when missing.
+     * Check for the table once per request, create it when missing, and add
+     * back any missing column. The schema version is stamped only once every
+     * column is there, so a failed repair is retried on the next request.
      */
     public function ensure(): void
     {
@@ -37,13 +55,43 @@ final class WpdbStorage implements RecentStorage
         }
         if (!$this->exists()) {
             $this->db->query($this->createSql());
+            if (!$this->exists()) {
+                $this->available = false;
+                throw new StoreUnavailableException(
+                    'The recent-items table is missing and could not be created: ' . $this->db->last_error
+                );
+            }
+        } elseif ((int) get_option(self::SCHEMA_OPTION, 0) === self::SCHEMA_VERSION) {
+            $this->available = true;
+            return;
         }
-        $this->available = $this->exists();
-        if (!$this->available) {
-            throw new StoreUnavailableException(
-                'The recent-items table is missing and could not be created: ' . $this->db->last_error
+        foreach ($this->missingColumns() as $column) {
+            $this->db->query(
+                'ALTER TABLE ' . $this->table() . ' ADD COLUMN ' . $column . ' ' . self::COLUMNS[$column]
             );
         }
+        $missing = $this->missingColumns();
+        if ($missing !== []) {
+            $this->available = false;
+            throw new StoreUnavailableException(
+                'The recent-items table is missing columns (' . implode(', ', $missing) . ') and could not be repaired: '
+                . $this->db->last_error
+            );
+        }
+        update_option(self::SCHEMA_OPTION, self::SCHEMA_VERSION);
+        $this->available = true;
+    }
+
+    /**
+     * Columns the table should have and does not, read with SHOW COLUMNS.
+     *
+     * @return list<string>
+     */
+    public function missingColumns(): array
+    {
+        $present = $this->db->get_col('SHOW COLUMNS FROM ' . $this->table());
+        $present = array_map(static fn ($c): string => is_scalar($c) ? strtolower((string) $c) : '', $present);
+        return array_values(array_diff(array_keys(self::COLUMNS), $present));
     }
 
     public function createSql(): string
@@ -67,6 +115,7 @@ final class WpdbStorage implements RecentStorage
     public function drop(): void
     {
         $this->db->query('DROP TABLE IF EXISTS ' . $this->table());
+        delete_option(self::SCHEMA_OPTION);
     }
 
     public function upsert(array $row): void
@@ -173,6 +222,7 @@ final class WpdbStorage implements RecentStorage
         return $out;
     }
 
+    /** @phpstan-impure The answer changes once the table is created. */
     private function exists(): bool
     {
         $table = $this->table();

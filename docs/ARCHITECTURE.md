@@ -24,7 +24,7 @@ All classes live under `src/` in the namespace `IndianOpinion\FeedRules`. Compos
 | `RuleRepository` | The rule set option with an edit version for optimistic locking; fail-open load. |
 | `Settings` | The settings option and the filters that override it. |
 | `Counters` | Per-rule daily counters and badges, held in memory and written once per request. |
-| `RecentStore`, `Store\RecentStorage`, `Store\WpdbStorage`, `Store\MemoryStorage` | The recent-items store over a storage interface. The custom table is the production storage; the memory storage serves tests and non-WordPress use. |
+| `RecentStore`, `Store\RecentStorage`, `Store\WpdbStorage`, `Store\MemoryStorage` | The recent-items store over a storage interface. The custom table is the production storage, with a schema version (`feed_rules_recent_schema`) stamped only after `SHOW COLUMNS` finds every column, and any missing column added back first; the memory storage serves tests and non-WordPress use. |
 | `Tester`, `TestReport`, `TestRow` | Dry runs over recorded items and pasted samples; one table shape for the screen, CSV and WP-CLI. |
 | `Adapter`, `Registry` | The importer adapter interface and its registry. |
 | `Adapter\CoreFeedAdapter`, `Adapter\UrlKey`, `Adapter\DroppedKeys` | The reference adapter over `fetch_feed()`. |
