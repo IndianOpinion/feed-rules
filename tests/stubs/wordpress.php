@@ -656,11 +656,27 @@ function wp_unschedule_event(int $time, string $hook, array $args = []): bool
     return true;
 }
 
-function wp_clear_scheduled_hook(string $hook): int
+/**
+ * As core: clears only the events whose arguments equal $args (default none).
+ *
+ * @param array<mixed> $args
+ */
+function wp_clear_scheduled_hook(string $hook, array $args = []): int
+{
+    $key = $hook . json_encode($args);
+    if (!isset(WpStub::$cron[$key])) {
+        return 0;
+    }
+    unset(WpStub::$cron[$key]);
+    return 1;
+}
+
+/** As core: clears every event of the hook, whatever its arguments. */
+function wp_unschedule_hook(string $hook): int
 {
     $n = 0;
-    foreach (array_keys(WpStub::$cron) as $key) {
-        if (str_starts_with($key, $hook)) {
+    foreach (WpStub::$cron as $key => $event) {
+        if ($key === $hook . json_encode($event[2])) {
             unset(WpStub::$cron[$key]);
             $n++;
         }

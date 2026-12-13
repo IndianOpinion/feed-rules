@@ -32,7 +32,8 @@ $feedRulesCleanup = static function (): void {
     delete_transient(\IndianOpinion\FeedRules\RuleRepository::CORRUPT_LOG_TRANSIENT);
     delete_post_meta_by_key(\IndianOpinion\FeedRules\Engine::POST_META);
     delete_post_meta_by_key(\IndianOpinion\FeedRules\Adapter\CoreFeedAdapter::META_URL_KEY);
-    wp_clear_scheduled_hook(\IndianOpinion\FeedRules\Adapter\CoreFeedAdapter::CRON_HOOK);
+    // Every interval event, whatever its arguments.
+    wp_unschedule_hook(\IndianOpinion\FeedRules\Adapter\CoreFeedAdapter::CRON_HOOK);
     if ($wpdb instanceof wpdb) {
         (new \IndianOpinion\FeedRules\Store\WpdbStorage($wpdb))->drop();
     }

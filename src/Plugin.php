@@ -163,7 +163,8 @@ final class Plugin
 
     public static function deactivate(): void
     {
-        wp_clear_scheduled_hook(CoreFeedAdapter::CRON_HOOK);
+        // The events carry their interval as an argument; clear them whatever the arguments.
+        wp_unschedule_hook(CoreFeedAdapter::CRON_HOOK);
     }
 
     public static function privacyText(): string
